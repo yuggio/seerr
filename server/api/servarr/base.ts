@@ -168,6 +168,8 @@ class ServarrBase<QueueItemAppendT> extends ExternalAPI {
         {
           params: {
             includeEpisode: true,
+            // Radarr and Sonarr return only 10 items by default
+            pageSize: 1000,
           },
         }
       );

@@ -292,3 +292,21 @@ describe('RadarrAPI searchMovies', () => {
     await assert.rejects(() => radarr.searchMovies([7]), /Failed to run/);
   });
 });
+
+describe('RadarrAPI getQueue', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('asks for more than the default 10 queue items', async () => {
+    const radarr = buildRadarr();
+    const get = mock.method(getAxios(radarr), 'get', async () => ({
+      data: { records: [] },
+    }));
+
+    await radarr.getQueue();
+
+    assert.deepStrictEqual(get.mock.calls[0].arguments, [
+      '/queue',
+      { params: { includeEpisode: true, pageSize: 1000 } },
+    ]);
+  });
+});
