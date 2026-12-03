@@ -9,6 +9,7 @@ import defineMessages from '@app/utils/defineMessages';
 import { MediaStatus } from '@server/constants/media';
 import { MediaServerType } from '@server/constants/server';
 import type { DownloadingItem } from '@server/lib/downloadtracker';
+import type { SearchStatus } from '@server/lib/searchtracker';
 import { useIntl } from 'react-intl';
 
 const messages = defineMessages('components.StatusBadge', {
@@ -19,11 +20,20 @@ const messages = defineMessages('components.StatusBadge', {
   managemedia: 'Manage {mediaType}',
   seasonnumber: 'S{seasonNumber}',
   seasonepisodenumber: 'S{seasonNumber}E{episodeNumber}',
+  notreleased: 'Not Released Yet',
+  notfound: 'Not Found Yet',
+  releasedate: 'Digital release: {date}',
+  noreleasedate: 'No digital release date yet',
+  lastsearched: 'Last searched {time}',
+  searchingdaily: 'Searching again daily and as new releases appear',
+  searchingnew: 'Searching again as new releases appear',
+  notfoundseasons: 'Not found: {seasons}',
 });
 
 interface StatusBadgeProps {
   status?: MediaStatus;
   downloadItem?: DownloadingItem[];
+  searchStatus?: SearchStatus;
   is4k?: boolean;
   inProgress?: boolean;
   plexUrl?: string;
@@ -37,6 +47,7 @@ interface StatusBadgeProps {
 const StatusBadge = ({
   status,
   downloadItem = [],
+  searchStatus,
   is4k = false,
   inProgress = false,
   plexUrl,
@@ -153,6 +164,63 @@ const StatusBadge = ({
       }}
     />
   );
+
+  // Why a requested title is not downloading: not released, or not found yet
+  const waiting =
+    status === MediaStatus.PROCESSING && !inProgress ? searchStatus : undefined;
+  const waitingLabel = waiting
+    ? intl.formatMessage(
+        waiting.state === 'notReleased'
+          ? messages.notreleased
+          : messages.notfound
+      )
+    : undefined;
+  const waitingTooltip = waiting ? (
+    <div className="text-sm">
+      {waiting.state === 'notReleased' ? (
+        <div>
+          {waiting.releaseDate
+            ? intl.formatMessage(messages.releasedate, {
+                date: intl.formatDate(waiting.releaseDate, {
+                  dateStyle: 'medium',
+                }),
+              })
+            : intl.formatMessage(messages.noreleasedate)}
+        </div>
+      ) : (
+        <>
+          {mediaType === 'tv' && waiting.seasons?.length ? (
+            <div>
+              {intl.formatMessage(messages.notfoundseasons, {
+                seasons: waiting.seasons
+                  .map((seasonNumber) =>
+                    intl.formatMessage(messages.seasonnumber, { seasonNumber })
+                  )
+                  .join(', '),
+              })}
+            </div>
+          ) : null}
+          {waiting.lastSearchTime && (
+            <div>
+              {intl.formatMessage(messages.lastsearched, {
+                time: intl.formatDate(waiting.lastSearchTime, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              })}
+            </div>
+          )}
+          <div>
+            {intl.formatMessage(
+              waiting.searchesDaily
+                ? messages.searchingdaily
+                : messages.searchingnew
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  ) : undefined;
 
   switch (status) {
     case MediaStatus.AVAILABLE:
@@ -288,7 +356,11 @@ const StatusBadge = ({
     case MediaStatus.PROCESSING:
       return (
         <Tooltip
-          content={inProgress ? tooltipContent : mediaLinkDescription}
+          content={
+            inProgress
+              ? tooltipContent
+              : (waitingTooltip ?? mediaLinkDescription)
+          }
           className={`${
             inProgress && 'hidden max-h-96 w-96 overflow-y-auto sm:block'
           }`}
@@ -315,7 +387,8 @@ const StatusBadge = ({
                   {
                     status: inProgress
                       ? intl.formatMessage(globalMessages.processing)
-                      : intl.formatMessage(globalMessages.requested),
+                      : (waitingLabel ??
+                        intl.formatMessage(globalMessages.requested)),
                   }
                 )}
               </span>

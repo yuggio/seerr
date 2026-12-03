@@ -522,6 +522,7 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
             <StatusBadge
               status={data.mediaInfo?.status}
               downloadItem={data.mediaInfo?.downloadStatus}
+              searchStatus={data.mediaInfo?.searchStatus}
               title={data.title}
               inProgress={(data.mediaInfo?.downloadStatus ?? []).length > 0}
               tmdbId={data.mediaInfo?.tmdbId}
@@ -543,6 +544,7 @@ const MovieDetails = ({ movie }: MovieDetailsProps) => {
                 <StatusBadge
                   status={data.mediaInfo?.status4k}
                   downloadItem={data.mediaInfo?.downloadStatus4k}
+                  searchStatus={data.mediaInfo?.searchStatus4k}
                   title={data.title}
                   is4k
                   inProgress={

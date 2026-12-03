@@ -13,6 +13,8 @@ import { Watchlist } from '@server/entity/Watchlist';
 import type { DownloadingItem } from '@server/lib/downloadtracker';
 import downloadTracker from '@server/lib/downloadtracker';
 import { Permission } from '@server/lib/permissions';
+import type { SearchStatus } from '@server/lib/searchtracker';
+import searchTracker from '@server/lib/searchtracker';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { DbAwareColumn, resolveDbType } from '@server/utils/DbColumnHelper';
@@ -223,6 +225,8 @@ class Media {
   public hasActiveRequest?: boolean;
   public downloadStatus?: DownloadingItem[] = [];
   public downloadStatus4k?: DownloadingItem[] = [];
+  public searchStatus?: SearchStatus;
+  public searchStatus4k?: SearchStatus;
 
   public mediaUrl?: string;
   public mediaUrl4k?: string;
@@ -425,6 +429,20 @@ class Media {
         );
       }
     }
+  }
+
+  @AfterLoad()
+  public getSearchStatus(): void {
+    this.searchStatus = searchTracker.getStatus(
+      this.mediaType,
+      this.serviceId,
+      this.externalServiceId
+    );
+    this.searchStatus4k = searchTracker.getStatus(
+      this.mediaType,
+      this.serviceId4k,
+      this.externalServiceId4k
+    );
   }
 
   public filter(user?: User): Media {

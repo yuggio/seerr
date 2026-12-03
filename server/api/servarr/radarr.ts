@@ -30,6 +30,10 @@ export interface RadarrMovie {
   added: string;
   hasFile: boolean;
   tags: number[];
+  inCinemas?: string;
+  physicalRelease?: string;
+  digitalRelease?: string;
+  lastSearchTime?: string;
   movieFile?: {
     id: number;
     movieId: number;
@@ -291,6 +295,20 @@ class RadarrAPI extends ServarrBase<{ movieId: number }> {
       );
     }
   }
+
+  public async searchMovies(movieIds: number[]): Promise<void> {
+    if (movieIds.length === 0) {
+      return;
+    }
+
+    logger.info('Executing movie search command', {
+      label: 'Radarr API',
+      movieIds,
+    });
+
+    await this.runCommand('MoviesSearch', { movieIds });
+  }
+
   public removeMovie = async (tmdbId: number): Promise<void> => {
     const { id, title } = await this.getMovieByTmdbId(tmdbId);
 

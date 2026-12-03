@@ -117,3 +117,67 @@ describe('SonarrAPI getSeriesByTvdbId', () => {
     });
   });
 });
+
+describe('SonarrAPI getMissingEpisodes', () => {
+  afterEach(() => mock.restoreAll());
+
+  const episode = (id: number) => ({ id, seriesId: 1, seasonNumber: 1 });
+
+  it('reads monitored missing episodes from Wanted > Missing', async () => {
+    const sonarr = buildSonarr();
+    const get = mock.method(getAxios(sonarr), 'get', async () => ({
+      data: {
+        page: 1,
+        pageSize: 1000,
+        totalRecords: 2,
+        records: [1, 2].map(episode),
+      },
+    }));
+
+    const episodes = await sonarr.getMissingEpisodes();
+
+    assert.deepStrictEqual(
+      episodes.map((e) => e.id),
+      [1, 2]
+    );
+    assert.strictEqual(get.mock.callCount(), 1);
+    assert.deepStrictEqual(get.mock.calls[0].arguments, [
+      '/wanted/missing',
+      { params: { page: 1, pageSize: 1000, monitored: true } },
+    ]);
+  });
+
+  it('reads every page', async () => {
+    const sonarr = buildSonarr();
+    const firstPage = Array.from({ length: 1000 }, (_, i) => episode(i));
+    const get = mock.method(
+      getAxios(sonarr),
+      'get',
+      async (_url: string, config: { params: { page: number } }) => ({
+        data: {
+          page: config.params.page,
+          pageSize: 1000,
+          totalRecords: 1001,
+          records: config.params.page === 1 ? firstPage : [episode(1000)],
+        },
+      })
+    );
+
+    const episodes = await sonarr.getMissingEpisodes();
+
+    assert.strictEqual(episodes.length, 1001);
+    assert.strictEqual(get.mock.callCount(), 2);
+  });
+
+  it('rejects when Sonarr cannot be reached', async () => {
+    const sonarr = buildSonarr();
+    mock.method(getAxios(sonarr), 'get', async () => {
+      throw new Error('connect ECONNREFUSED');
+    });
+
+    await assert.rejects(
+      () => sonarr.getMissingEpisodes(),
+      /Failed to retrieve missing episodes/
+    );
+  });
+});

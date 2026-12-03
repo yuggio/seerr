@@ -1,5 +1,6 @@
 import { MediaServerType } from '@server/constants/server';
 import blocklistedTagsProcessor from '@server/job/blocklistedTagsProcessor';
+import missingSearch from '@server/job/missingSearch';
 import availabilitySync from '@server/lib/availabilitySync';
 import downloadTracker from '@server/lib/downloadtracker';
 import ImageProxy from '@server/lib/imageproxy';
@@ -11,6 +12,7 @@ import {
 import { plexFullScanner, plexRecentScanner } from '@server/lib/scanners/plex';
 import { radarrScanner } from '@server/lib/scanners/radarr';
 import { sonarrScanner } from '@server/lib/scanners/sonarr';
+import searchTracker from '@server/lib/searchtracker';
 import type { JobId } from '@server/lib/settings';
 import { getSettings } from '@server/lib/settings';
 import watchlistSync from '@server/lib/watchlistsync';
@@ -210,6 +212,7 @@ export const startJobs = (): void => {
         label: 'Jobs',
       });
       downloadTracker.updateDownloads();
+      searchTracker.update();
     }),
   });
 
@@ -263,6 +266,25 @@ export const startJobs = (): void => {
     running: () => blocklistedTagsProcessor.status().running,
     cancelFn: () => blocklistedTagsProcessor.cancel(),
   });
+
+  // Off unless "enabled": true is set for it in settings.json
+  if (jobs['missing-search'].enabled) {
+    scheduledJobs.push({
+      id: 'missing-search',
+      name: 'Search Again for Missing Requests',
+      type: 'process',
+      interval: 'days',
+      cronSchedule: jobs['missing-search'].schedule,
+      job: schedule.scheduleJob(jobs['missing-search'].schedule, () => {
+        logger.info(
+          'Starting scheduled job: Search Again for Missing Requests',
+          { label: 'Jobs' }
+        );
+        missingSearch.run();
+      }),
+      running: () => missingSearch.running,
+    });
+  }
 
   logger.info('Scheduled jobs loaded', { label: 'Jobs' });
 };

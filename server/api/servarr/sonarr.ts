@@ -14,7 +14,7 @@ export interface SonarrSeason {
     percentOfEpisodes: number;
   };
 }
-interface EpisodeResult {
+export interface EpisodeResult {
   seriesId: number;
   episodeFileId: number;
   seasonNumber: number;
@@ -27,7 +27,15 @@ interface EpisodeResult {
   monitored: boolean;
   absoluteEpisodeNumber: number;
   unverifiedSceneNumbering: boolean;
+  lastSearchTime?: string;
   id: number;
+}
+
+interface PagedResponse<T> {
+  page: number;
+  pageSize: number;
+  totalRecords: number;
+  records: T[];
 }
 
 export interface SonarrSeries {
@@ -386,6 +394,37 @@ class SonarrAPI extends ServarrBase<{
         seriesId,
       });
       throw new Error('Failed to get episodes', { cause: e });
+    }
+  }
+
+  /**
+   * Monitored episodes that have aired and have no file (Sonarr's
+   * "Wanted > Missing" list), across every series.
+   */
+  public async getMissingEpisodes(): Promise<EpisodeResult[]> {
+    const pageSize = 1000;
+    const episodes: EpisodeResult[] = [];
+
+    try {
+      for (let page = 1; ; page++) {
+        const response = await this.axios.get<PagedResponse<EpisodeResult>>(
+          '/wanted/missing',
+          { params: { page, pageSize, monitored: true } }
+        );
+        episodes.push(...response.data.records);
+
+        if (
+          response.data.records.length < pageSize ||
+          episodes.length >= response.data.totalRecords
+        ) {
+          return episodes;
+        }
+      }
+    } catch (e) {
+      throw new Error(
+        `[Sonarr] Failed to retrieve missing episodes: ${e.message}`,
+        { cause: e }
+      );
     }
   }
 

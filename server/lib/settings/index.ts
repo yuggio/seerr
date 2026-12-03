@@ -357,6 +357,7 @@ interface NotificationSettings {
 
 interface JobSettings {
   schedule: string;
+  enabled?: boolean;
 }
 
 export type JobId =
@@ -372,7 +373,8 @@ export type JobId =
   | 'jellyfin-full-scan'
   | 'image-cache-cleanup'
   | 'availability-sync'
-  | 'process-blocklisted-tags';
+  | 'process-blocklisted-tags'
+  | 'missing-search';
 
 export interface AllSettings {
   clientId: string;
@@ -613,6 +615,10 @@ class Settings {
         },
         'process-blocklisted-tags': {
           schedule: '0 30 1 */7 * *',
+        },
+        'missing-search': {
+          schedule: '0 0 6 * * *',
+          enabled: false,
         },
       },
       network: {

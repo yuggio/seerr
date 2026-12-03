@@ -162,6 +162,11 @@ const RequestCardError = ({ requestData }: RequestCardErrorProps) => {
                         ]
                       }
                       downloadItem={requestDownloadStatus}
+                      searchStatus={
+                        requestData.media[
+                          requestData.is4k ? 'searchStatus4k' : 'searchStatus'
+                        ]
+                      }
                       title={intl.formatMessage(messages.unknowntitle)}
                       inProgress={requestDownloadStatus.length > 0}
                       is4k={requestData.is4k}
@@ -463,6 +468,11 @@ const RequestCard = ({ request, onTitleData }: RequestCardProps) => {
                   requestData.media[requestData.is4k ? 'status4k' : 'status']
                 }
                 downloadItem={requestDownloadStatus}
+                searchStatus={
+                  requestData.media[
+                    requestData.is4k ? 'searchStatus4k' : 'searchStatus'
+                  ]
+                }
                 title={isMovie(title) ? title.title : title.name}
                 inProgress={requestDownloadStatus.length > 0}
                 is4k={requestData.is4k}

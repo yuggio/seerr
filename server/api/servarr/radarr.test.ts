@@ -257,3 +257,38 @@ describe('RadarrAPI addMovie', () => {
     assert.strictEqual(search.mock.calls[0].arguments[0], 7);
   });
 });
+
+describe('RadarrAPI searchMovies', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('sends one MoviesSearch command for all the movies', async () => {
+    const radarr = buildRadarr();
+    const post = mock.method(getAxios(radarr), 'post', async () => ({}));
+
+    await radarr.searchMovies([7, 8]);
+
+    assert.strictEqual(post.mock.callCount(), 1);
+    assert.deepStrictEqual(post.mock.calls[0].arguments, [
+      '/command',
+      { name: 'MoviesSearch', movieIds: [7, 8] },
+    ]);
+  });
+
+  it('sends nothing when there are no movies', async () => {
+    const radarr = buildRadarr();
+    const post = mock.method(getAxios(radarr), 'post', async () => ({}));
+
+    await radarr.searchMovies([]);
+
+    assert.strictEqual(post.mock.callCount(), 0);
+  });
+
+  it('rejects when Radarr refuses the command', async () => {
+    const radarr = buildRadarr();
+    mock.method(getAxios(radarr), 'post', async () => {
+      throw new Error('Request failed with status code 500');
+    });
+
+    await assert.rejects(() => radarr.searchMovies([7]), /Failed to run/);
+  });
+});
