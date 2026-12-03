@@ -167,7 +167,11 @@ const StatusBadge = ({
 
   // Why a requested title is not downloading: not released, or not found yet
   const waiting =
-    status === MediaStatus.PROCESSING && !inProgress ? searchStatus : undefined;
+    status === MediaStatus.PROCESSING &&
+    !inProgress &&
+    searchStatus?.state !== 'notSearched'
+      ? searchStatus
+      : undefined;
   const waitingLabel = waiting
     ? intl.formatMessage(
         waiting.state === 'notReleased'

@@ -17,9 +17,13 @@ import { uniqWith } from 'lodash';
  * - notFound: Radarr or Sonarr searched and found no acceptable release.
  *   For a series, `seasons` lists the seasons where every missing, aired
  *   episode has been searched for.
+ * - notSearched: released and missing, but with no search on record, for
+ *   example because the indexer was paused when the title was requested.
  */
 export interface SearchStatus {
-  state: 'notReleased' | 'notFound';
+  state: 'notReleased' | 'notFound' | 'notSearched';
+  /** Series only: an aired, missing episode has no search on record. */
+  unsearched?: boolean;
   lastSearchTime?: string;
   /** Whether the "Search Again for Missing Requests" job is on. */
   searchesDaily?: boolean;
@@ -67,7 +71,7 @@ export const getMovieSearchStatus = (
     return { state: 'notFound', lastSearchTime: movie.lastSearchTime };
   }
 
-  return undefined;
+  return { state: 'notSearched' };
 };
 
 /**
@@ -121,17 +125,19 @@ export const getSeriesSearchStatus = (
   seasons: SeasonSearchInfo[],
   downloadingSeasons: number[]
 ): SearchStatus | undefined => {
-  const notFound = seasons.filter(
-    (season) =>
-      season.allSearched && !downloadingSeasons.includes(season.seasonNumber)
+  const waiting = seasons.filter(
+    (season) => !downloadingSeasons.includes(season.seasonNumber)
   );
+  const notFound = waiting.filter((season) => season.allSearched);
+  const unsearched = notFound.length < waiting.length;
 
   if (notFound.length === 0) {
-    return undefined;
+    return unsearched ? { state: 'notSearched' } : undefined;
   }
 
   return {
     state: 'notFound',
+    ...(unsearched && { unsearched }),
     seasons: notFound
       .map((season) => season.seasonNumber)
       .sort((a, b) => a - b),

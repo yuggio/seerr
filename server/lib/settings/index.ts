@@ -617,7 +617,7 @@ class Settings {
           schedule: '0 30 1 */7 * *',
         },
         'missing-search': {
-          schedule: '0 0 6 * * *',
+          schedule: '0 0 * * * *',
           enabled: false,
         },
       },

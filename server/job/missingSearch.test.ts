@@ -39,6 +39,29 @@ describe('getSearchTargets', () => {
     );
   });
 
+  it('picks titles with no search on record, without waiting', () => {
+    const targets = getSearchTargets(
+      [
+        { ...movie, searchStatus: { state: 'notSearched' } },
+        {
+          ...movie,
+          mediaType: MediaType.TV,
+          externalServiceId: 20,
+          searchStatus: {
+            ...notFound('2026-12-03T11:00:00Z'),
+            unsearched: true,
+          },
+        },
+      ],
+      now
+    );
+
+    assert.deepStrictEqual(
+      targets.map((target) => target.externalServiceId),
+      [10, 20]
+    );
+  });
+
   it('skips titles not released yet or without a status', () => {
     assert.deepStrictEqual(
       getSearchTargets(

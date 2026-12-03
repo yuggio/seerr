@@ -72,10 +72,10 @@ describe('getMovieSearchStatus', () => {
     );
   });
 
-  it('has no status before the first search', () => {
-    assert.strictEqual(
+  it('is not searched when available with no search on record', () => {
+    assert.deepStrictEqual(
       getMovieSearchStatus({ ...movie, lastSearchTime: undefined }),
-      undefined
+      { state: 'notSearched' }
     );
   });
 
@@ -151,21 +151,28 @@ describe('getSeriesSearchStatus', () => {
   it('lists the seasons not found, with the latest search', () => {
     assert.deepStrictEqual(getSeriesSearchStatus(seasons, []), {
       state: 'notFound',
+      unsearched: true,
       seasons: [1, 2],
       lastSearchTime: '2026-12-02T00:00Z',
     });
   });
 
   it('leaves out seasons with an episode downloading', () => {
-    assert.deepStrictEqual(getSeriesSearchStatus(seasons, [2]), {
+    assert.deepStrictEqual(getSeriesSearchStatus(seasons, [2, 3]), {
       state: 'notFound',
       seasons: [1],
       lastSearchTime: '2026-12-01T00:00Z',
     });
   });
 
-  it('has no status when no season qualifies', () => {
-    assert.strictEqual(getSeriesSearchStatus(seasons, [1, 2]), undefined);
+  it('is not searched when only unsearched seasons are left', () => {
+    assert.deepStrictEqual(getSeriesSearchStatus(seasons, [1, 2]), {
+      state: 'notSearched',
+    });
+  });
+
+  it('has no status when every season is downloading', () => {
+    assert.strictEqual(getSeriesSearchStatus(seasons, [1, 2, 3]), undefined);
   });
 });
 

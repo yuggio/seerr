@@ -267,13 +267,14 @@ export const startJobs = (): void => {
     cancelFn: () => blocklistedTagsProcessor.cancel(),
   });
 
+  // Runs hourly; a title already searched for waits 24 hours between searches.
   // Off unless "enabled": true is set for it in settings.json
   if (jobs['missing-search'].enabled) {
     scheduledJobs.push({
       id: 'missing-search',
       name: 'Search Again for Missing Requests',
       type: 'process',
-      interval: 'days',
+      interval: 'hours',
       cronSchedule: jobs['missing-search'].schedule,
       job: schedule.scheduleJob(jobs['missing-search'].schedule, () => {
         logger.info(

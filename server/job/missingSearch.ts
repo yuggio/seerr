@@ -3,6 +3,7 @@ import SonarrAPI from '@server/api/servarr/sonarr';
 import { MediaStatus, MediaType } from '@server/constants/media';
 import { getRepository } from '@server/datasource';
 import Media from '@server/entity/Media';
+import type { SearchStatus } from '@server/lib/searchtracker';
 import searchTracker from '@server/lib/searchtracker';
 import type { DVRSettings } from '@server/lib/settings';
 import { getSettings } from '@server/lib/settings';
@@ -16,10 +17,26 @@ export interface SearchTarget {
   externalServiceId: number;
 }
 
+const isSearchDue = (searchStatus: SearchStatus | undefined, now: number) => {
+  switch (searchStatus?.state) {
+    case 'notSearched':
+      return true;
+    case 'notFound':
+      return (
+        !!searchStatus.unsearched ||
+        (!!searchStatus.lastSearchTime &&
+          now - new Date(searchStatus.lastSearchTime).getTime() >=
+            SEARCH_AGAIN_AFTER_MS)
+      );
+    default:
+      return false;
+  }
+};
+
 /**
- * Requested titles (status Processing) that Radarr or Sonarr searched for,
- * found nothing, and last searched more than 24 hours ago. Titles that are not
- * released yet or are downloading are left out.
+ * Requested titles (status Processing) to search for again: those with no
+ * search on record, and those not found and last searched at least 24 hours
+ * ago. Titles that are not released yet or are downloading are left out.
  */
 export const getSearchTargets = (
   media: Pick<
@@ -49,10 +66,7 @@ export const getSearchTargets = (
 
       if (
         status !== MediaStatus.PROCESSING ||
-        searchStatus?.state !== 'notFound' ||
-        !searchStatus.lastSearchTime ||
-        now - new Date(searchStatus.lastSearchTime).getTime() <
-          SEARCH_AGAIN_AFTER_MS ||
+        !isSearchDue(searchStatus, now) ||
         serviceId == null ||
         externalServiceId == null
       ) {
@@ -148,7 +162,7 @@ class MissingSearch {
       }
 
       logger.info(
-        `Searched again for ${targets.length} requested title(s) not found yet`,
+        `Searched again for ${targets.length} missing requested title(s)`,
         { label: 'Missing Search' }
       );
     } catch (e) {
