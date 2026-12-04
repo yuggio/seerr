@@ -373,7 +373,7 @@ const StatusBadge = ({
           }}
         >
           <Badge
-            badgeType="primary"
+            badgeType={waiting?.state === 'notReleased' ? 'danger' : 'primary'}
             href={mediaLink}
             className={`${
               inProgress && 'relative !bg-gray-700/80 !px-0 hover:!bg-gray-700'
